@@ -1,134 +1,204 @@
-# Skin Condition Classification Model
+# SkinGardenia + Skin Align
 
-A production-ready deep learning model for classifying skin conditions using transfer learning with EfficientNetB3.
+A full-stack skin condition analysis and herbal skincare assistant repository.
+This project combines a core Python skin condition classifier, a React-based web application, a Node.js backend, a Python ML inference service, and a Groq-powered chatbot example.
 
-## Dataset
+## Repository overview
 
-The model is trained on the "Augmented Skin Conditions Image Dataset" containing 6 skin condition classes:
-- Acne
-- Carcinoma
-- Eczema
-- Keratosis
-- Milia
-- Rosacea
+- `/Skin_Conditions/` — training dataset folders for skin condition image classification
+- `/models/` — trained model artifacts and label files
+- `/data_loader.py`, `/model_builder.py`, `/model_builder_v2.py` — training utilities
+- `/train.py`, `/train_v2.py` — model training entrypoints
+- `/predict.py` — local inference script for single images
+- `/skin-herb-sanctuary-ai-main/` — full-stack web application
+  - `/skin-herb-sanctuary-ai-main/src/` — React frontend and app services
+  - `/skin-herb-sanctuary-ai-main/backend/` — Express backend and Python ML service integration
+- `/skin-gardenia-chatbot/` — standalone Groq chatbot integration example
 
-Each class contains approximately 400 images.
+## What this repo includes
 
-## Project Structure
+1. **Skin Condition Classifier**
+   - Python/TensorFlow training pipeline
+   - EfficientNetB3-based model architecture
+   - Local inference and prediction scripts
 
-```
+2. **Web App Experience**
+   - React frontend built with Vite
+   - Node.js/Express backend API
+   - Python ML service for image analysis on port `5001`
+
+3. **Chatbot Integration**
+   - Groq-based chatbot implementation in `skin-gardenia-chatbot`
+   - Uses `VITE_GROQ_API_KEY` for the Groq API
+
+## Project structure
+
+```text
 .
-├── Skin_Conditions/          # Dataset directory
-│   ├── Acne/
-│   ├── Carcinoma/
-│   ├── Eczema/
-│   ├── Keratosis/
-│   ├── Milia/
-│   └── Rosacea/
-├── data_loader.py            # Data loading and preprocessing
-├── model_builder.py          # Model architecture
-├── train.py                  # Training script
-├── predict.py                # Inference script
-├── requirements.txt          # Python dependencies
-└── README.md                 # This file
+├── Skin_Conditions/                     # image dataset for classifier
+├── models/                              # trained model artifacts
+├── .gitignore
+├── README.md                            # this file
+├── requirements.txt                     # Python dependencies for training
+├── data_loader.py                       # data loading & augmentation
+├── model_builder.py                     # network architecture
+├── model_builder_v2.py                  # alternate network architecture
+├── train.py                             # training pipeline
+├── train_v2.py                          # alternate training pipeline
+├── predict.py                           # inference wrapper
+├── class_names.json                     # classification labels
+├── ml_service.log                       # ML service runtime log (ignored)
+├── uploads/                             # generated runtime uploads (ignored)
+├── skin-herb-sanctuary-ai-main/         # full-stack web app
+│   ├── README.md                        # app-specific instructions
+│   ├── package.json                     # frontend package manifest
+│   ├── backend/                         # Express API server
+│   │   ├── package.json
+│   │   ├── requirements.txt
+│   │   └── src/                         # server and ML integration code
+│   └── src/                            # React frontend source
+└── skin-gardenia-chatbot/               # standalone chatbot example
 ```
 
-## Installation
+## Dependencies
 
-1. Install required packages:
+### Python (core classifier)
+
+Install with:
+
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Usage
+Key packages:
+- `tensorflow`
+- `numpy`
+- `pandas`
+- `scikit-learn`
+- `Pillow`
+- `matplotlib`
+- `seaborn`
 
-### 1. Training the Model
-
-Train the model on your dataset:
-
-```bash
-python train.py
-```
-
-The training process includes:
-- **Phase 1**: Training with frozen base model (EfficientNetB3)
-- **Phase 2**: Fine-tuning with unfrozen top layers
-
-The script will:
-- Automatically split data into train/validation/test sets (70%/10%/20%)
-- Apply data augmentation for training
-- Save the best model checkpoints
-- Evaluate on test set
-- Save final model to `models/final_model.h5`
-
-### 2. Making Predictions
-
-Classify a skin condition image:
+### Web app backend
 
 ```bash
-python predict.py path/to/image.jpg
+cd skin-herb-sanctuary-ai-main/backend
+npm install
 ```
 
-For more options:
+Backend package highlights:
+- `express`
+- `axios`
+- `cors`
+- `multer`
+- `dotenv`
+
+### Frontend
+
 ```bash
-python predict.py path/to/image.jpg --top-k 3
+cd skin-herb-sanctuary-ai-main
+npm install
 ```
 
-### 3. Using in Your Code
+Frontend package highlights:
+- `react`, `react-dom`
+- `react-router-dom`
+- `axios`
+- `groq-sdk`
+- `tailwindcss`
 
-```python
-from predict import SkinConditionClassifier
+## How to run
 
-# Initialize classifier
-classifier = SkinConditionClassifier(
-    model_path='models/final_model.h5',
-    class_names_path='class_names.json'
-)
+### 1. Start the Python ML service
 
-# Make prediction
-result = classifier.predict('path/to/image.jpg')
+From the repo root:
 
-print(f"Predicted: {result['predicted_class']}")
-print(f"Confidence: {result['confidence']:.2%}")
+```bash
+source .venv/bin/activate
+python skin-herb-sanctuary-ai-main/backend/src/ml_service.py 5001
 ```
 
-## Model Architecture
+This service powers the image analysis flow and must be running before the Node.js backend forwards requests.
 
-- **Base Model**: EfficientNetB3 (pre-trained on ImageNet)
-- **Custom Head**: 
-  - Global Average Pooling
-  - Dense(512) + Dropout(0.5)
-  - Dense(256) + Dropout(0.3)
-  - Dense(6) with softmax activation
+### 2. Start the backend API
 
-## Training Details
+```bash
+cd skin-herb-sanctuary-ai-main/backend
+npm run dev
+```
 
-- **Image Size**: 224x224
-- **Batch Size**: 32
-- **Optimizer**: Adam
-- **Loss**: Sparse Categorical Crossentropy
-- **Data Augmentation**: Rotation, shifts, shear, zoom, horizontal flip
-- **Callbacks**: ModelCheckpoint, EarlyStopping, ReduceLROnPlateau
+The backend listens on `http://localhost:3001` and forwards image analysis to the ML service on `http://localhost:5001`.
 
-## Output Files
+### 3. Start the frontend
 
-After training, the following files will be created:
+```bash
+cd skin-herb-sanctuary-ai-main
+npm run dev
+```
 
-- `models/best_model.h5` - Best model from Phase 1
-- `models/best_model_finetuned.h5` - Best model from Phase 2
-- `models/final_model.h5` - Final saved model
-- `models/training_history.pkl` - Training history
-- `class_names.json` - Class labels mapping
+The React frontend runs on `http://localhost:8080` by default.
 
-## Notes
+### 4. Configure the Groq key
 
-- The model uses transfer learning for better performance with limited data
-- Data augmentation helps prevent overfitting
-- The two-phase training approach (frozen then fine-tuned) is a best practice for transfer learning
-- Make sure your images are in JPG, JPEG, or PNG format
+Create or update `skin-herb-sanctuary-ai-main/.env` with:
 
-## License
+```env
+VITE_GROQ_API_KEY=your_groq_api_key_here
+```
 
-This project is for educational purposes.
+Then restart the frontend so Vite can reload the environment.
 
-# Skin_Gardenia
+## Training and model files
+
+The core classifier is trained from the dataset under `Skin_Conditions/`.
+
+Training entrypoints:
+- `python train.py`
+- `python train_v2.py`
+
+Prediction:
+- `python predict.py path/to/image.jpg`
+
+Model artifacts are stored in `models/`.
+
+## Important notes
+
+- `skin-herb-sanctuary-ai-main` was previously tracked as a nested git repository. For a clean GitHub push, this repo is now flattened into the main repository.
+- `.gitignore` excludes runtime artifacts, secrets, and generated files such as `.env`, `uploads/`, `*.log`, `.venv/`, and `node_modules/`.
+- If upload/push crashes in the GitHub UI, it is usually because of large files, too many untracked changes, or git submodule metadata. Command-line git is more reliable for push operations.
+
+## Why the upload was crashing
+
+The crash happened because this repository contained a nested Git repository (`skin-herb-sanctuary-ai-main`) and a large number of active runtime files.
+GitHub web upload interfaces often fail in those situations. The clean solution is:
+
+1. flatten the nested repo into normal tracked files
+2. add a proper `.gitignore`
+3. commit from the command line
+4. push using `git push` instead of the GitHub file upload UI
+
+## GitHub push workflow
+
+To connect this folder to the new GitHub repo and push:
+
+```bash
+cd /Users/isa/Downloads/SkinGardenia-main\ copy
+git remote add skin_align https://github.com/td15/Skin_Align.git
+git add .
+git commit -m "Prepare full SkinGardenia/Skin Align project for GitHub"
+git push skin_align main
+```
+
+If the target repo does not exist, create it on GitHub first.
+
+## Additional recommendations
+
+- Keep secrets out of source control (`.env` files are ignored)
+- Keep large model checkpoints in GitHub Releases or external storage if they exceed GitHub file size limits
+- Use a clean working tree for production pushes
+
+---
+
+This README is designed to be the single source of truth for how to build, run, and maintain the project.
